@@ -28,7 +28,15 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 mkdirSync(outDir, { recursive: true });
 const dst = join(outDir, 'entry.png');
 writeFileSync(dst, picture);
-console.log(`wrote ${dst} (${picture.length.toLocaleString('en-US')} bytes, ${size.width}x${size.height})`);
+
+// Verify the copy is exact: re-read what was written and compare it byte for
+// byte with the source, so a partial or failed write cannot pass silently.
+const written = readFileSync(dst);
+if (!written.equals(picture)) {
+  console.error(`copy mismatch: ${dst} differs from entry.png after writing`);
+  process.exit(1);
+}
+console.log(`wrote ${dst} (${picture.length.toLocaleString('en-US')} bytes, ${size.width}x${size.height}), verified byte-identical`);
 
 /** Width and height from a PNG buffer's IHDR chunk, or null when it is not a PNG. */
 function readPngSize(b: Buffer): { width: number; height: number } | null {
